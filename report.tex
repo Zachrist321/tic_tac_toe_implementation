@@ -1,0 +1,186 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{color}
+
+\geometry{
+    total={170mm,257mm},
+    left=25mm,
+    top=25mm,
+}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+\title{\textbf{Design and Implementation of a Minimax Game-Playing Agent}}
+\author{
+    \textbf{Student Name:} Zeirhun Ayele Chala \\
+    \textbf{ID Number:} GSR/0979/18 \\
+    \textbf{Course:} Artificial Intelligence \\
+    \textbf{Topic:} Adversarial Search – Minimax Algorithm
+}
+\date{}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vfill
+    {\bfseries\Large
+    Addis Ababa University\\
+    College of Built Environment and Engineering\\ 
+    Department of Artificial Intelligence\\
+    \par}
+    \vfill
+    {\scshape\Large Assignment Report\par}
+    \vspace{1.5cm}
+    {\huge\bfseries Design and Implementation of a Minimax Game-Playing Agent\par}
+    \vspace{2cm}
+    {\Large\itshape Submitted by:\par}
+    {\Large Zeirhun Ayele Chala (GSR/0979/18)\par}
+    \vspace{1cm}
+    {\Large\itshape Submitted to:\par}
+    {\Large Dr. Natnael Argaw Wondimu\par}
+    \vfill
+    {\large \today\par}
+\end{titlepage}
+
+\maketitle
+
+\section{Introduction}
+This assignment involves the design, implementation, and analysis of an intelligent agent capable of playing a two-player, zero-sum game against a human opponent. The core of the agent's decision-making process is the \textbf{Minimax algorithm}, a fundamental concept in adversarial search within Artificial Intelligence. The primary objective is to create an agent that plays optimally, ensuring it never loses against any opponent, regardless of their skill level. This report details the chosen game environment, the formal representation of the problem, the algorithm's implementation, and the results of the agent's performance.
+
+\section{Chosen Game: Tic-Tac-Toe}
+For this implementation, \textbf{Tic-Tac-Toe} was selected as the game environment. It is a classic paper-and-pencil game for two players, X and O, who take turns marking the spaces in a $3 \times 3$ grid.
+
+\subsection{Game Properties}
+The game satisfies all the required criteria for applying the Minimax algorithm:
+\begin{itemize}
+    \item \textbf{Deterministic:} The outcome of every action is completely determined by the current state and the action itself. There is no element of chance (like dice rolls) involved in state transitions.
+    \item \textbf{Turn-based:} Players take turns making moves. In our implementation, 'X' always goes first.
+    \item \textbf{Zero-sum:} The game is purely competitive. A win for one player (+1 utility) is a loss for the other (-1 utility). A draw (0 utility) represents a neutral outcome. The sum of utilities for both players is always zero.
+    \item \textbf{Perfect Information:} Both players have access to the complete state of the game at all times. There is no hidden information.
+\end{itemize}
+
+\subsection{Formal Representation}
+\begin{itemize}
+    \item \textbf{States ($S$):} A state is represented by the configuration of the $3 \times 3$ board. Each cell can be empty, 'X', or 'O'.
+    \begin{itemize}
+        \item Initial State ($S_0$): An empty board.
+    \end{itemize}
+    \item \textbf{Player ($PLAYER(s)$):} Defines which player has the move in state $s$.
+    \item \textbf{Actions ($ACTIONS(s)$):} The set of legal moves in state $s$. In Tic-Tac-Toe, this is placing the player's mark in any empty cell.
+    \item \textbf{Transition Model ($RESULT(s, a)$):} Returns the state resulting from taking action $a$ in state $s$.
+    \item \textbf{Terminal Test ($TERMINAL(s)$):} Returns true if the game is over (win, loss, or draw).
+    \item \textbf{Utility Function ($UTILITY(s, p)$):} A numerical value for a terminal state $s$ from the perspective of player $p$.
+    \begin{itemize}
+        \item +1 if $p$ wins.
+        \item -1 if $p$ loses.
+        \item 0 if draw.
+    \end{itemize}
+\end{itemize}
+
+\section{Minimax Implementation}
+The Minimax algorithm is implemented in the \texttt{MinimaxPlayer} class within \texttt{agent.py}. It is a recursive algorithm used for decision-making in game theory and AI.
+
+\subsection{Algorithm Logic}
+The algorithm proceeds by exploring the game tree to a terminal state. The core idea is that the \texttt{maximizing} player (our agent) tries to get the highest score possible, while the \texttt{minimizing} player (the opponent) tries to get the lowest score possible.
+
+\subsubsection{Pseudocode Representation}
+\begin{lstlisting}[language=Python]
+function MINIMAX(state, maximizingPlayer)
+    if TERMINAL(state) then
+        return UTILITY(state)
+
+    if maximizingPlayer then
+        value = -infinity
+        for each action in ACTIONS(state) do
+            value = MAX(value, MINIMAX(RESULT(state, action), false))
+        return value
+    else
+        value = +infinity
+        for each action in ACTIONS(state) do
+            value = MIN(value, MINIMAX(RESULT(state, action), true))
+        return value
+\end{lstlisting}
+
+\subsection{Utility Function Customization}
+In our implementation, the utility function is slightly enhanced to prefer winning sooner rather than later, and losing later rather than sooner.
+\begin{equation}
+    Score = Base\_Utility \times (Number\_of\_Empty\_Squares + 1)
+\end{equation}
+\begin{itemize}
+    \item If 'X' wins with 5 empty squares left, the score is $1 \times (5+1) = 6$.
+    \item If 'X' wins with 1 empty square left, the score is $1 \times (1+1) = 2$.
+\end{itemize}
+This heuristic ensures the agent plays aggressively to win quickly.
+
+\subsection{Optimization}
+The initial move on an empty $3 \times 3$ board has 9 possibilities. Calculating the full game tree for the first move can be computationally expensive (result is always a draw). To optimize user experience:
+\begin{itemize}
+    \item If the board is empty, the agent chooses a random corner or center (which are theoretically optimal opening moves).
+    \item For all subsequent moves, the full Minimax search is performed.
+\end{itemize}
+
+\section{Human-Agent Interaction}
+A Command-Line Interface (CLI) is provided in \texttt{main.py} to facilitate interaction.
+
+\subsection{Features}
+\begin{itemize}
+    \item \textbf{Player Selection:} The user is prompted to choose their side ('X' or 'O'). This flexibility allows testing the agent both as the first and second player.
+    \item \textbf{Board Visualization:} The board is displayed using ASCII art. A reference grid with numbers 0-8 is shown at the start to map input keys to board positions.
+    \item \textbf{Input Validation:} The system robustly handles invalid inputs (non-integers, out-of-bounds numbers, or occupied squares) and prompts the user to try again.
+    \item \textbf{Game State Updates:} After every move, the updated board is printed, showing the progression of the game clearly.
+\end{itemize}
+
+\section{Design Choices and Challenges}
+
+\subsection{Modular Architecture}
+The codebase is structured into three main modules:
+\begin{enumerate}
+    \item \texttt{game.py}: Encapsulates the game logic (board state, legal moves, win conditions). This allows for reusability.
+    \item \texttt{agent.py}: Contains the logic for the agents. Using polymorphism with a base \texttt{Player} class allows different agent types (Human, Random, Minimax) to be easily swapped.
+    \item \texttt{main.py}: Manages the game flow and user interface.
+\end{enumerate}
+
+\subsection{Challenges Encountered}
+\begin{itemize}
+    \item \textbf{Recursion Depth:} Ensuring the recursive calls correctly propagated scores back up the tree was critical.
+    \item \textbf{State Mutation:} A common pitfall in Minimax implementation is mutating the game state during simulation and not reverting it. We addressed this by explicitly undoing moves after the recursive call returns:
+\end{itemize}
+\begin{lstlisting}[language=Python]
+state.make_move(possible_move, player)
+sim_score = self.minimax(state, other_player)
+state.board[possible_move] = ' ' # Undo move
+\end{lstlisting}
+
+\section{Conclusion}
+The implemented agent successfully demonstrates the application of the Minimax algorithm in a zero-sum game. Through rigorous testing, the agent has been shown to be "unbeatable"—it wins when possible and forces a draw otherwise. The project fulfills all technical requirements, including formal game representation, correct algorithm implementation, and a robust user interaction model.
+
+\end{document}
